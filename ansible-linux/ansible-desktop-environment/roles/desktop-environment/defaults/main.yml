@@ -1,0 +1,65 @@
+---
+# Desktop environment role default variables
+
+# Desktop environment to install
+desktop_environment: "gnome"
+
+# Desktop packages (Ubuntu with GNOME only)
+desktop_packages:
+  - ubuntu-desktop-minimal
+  - gnome-shell
+  - gnome-terminal
+  - gnome-control-center
+  - gnome-system-monitor
+  - nautilus
+  - firefox
+  - libreoffice
+  - thunderbird
+  - imagemagick
+  - evince
+  - evolution
+  - zenity
+  - pavucontrol
+  - gstreamer1.0-plugins-bad
+  - gstreamer1.0-plugins-ugly
+  - ffmpeg
+  - dconf-cli
+  - gnome-shell-extensions
+  - gdm3
+
+# Desktop monitoring packages
+desktop_monitoring_packages:
+  - htop
+  - iotop
+  - nethogs
+
+# Display manager
+display_manager: "gdm3"
+
+# Desktop session configuration
+default_session: "gnome"
+auto_login: false
+auto_login_user: ""
+
+# Desktop appearance
+desktop_background: "/usr/share/backgrounds/ubuntu-default-greyscale.png"
+desktop_theme: "Yaru"
+
+# Desktop features
+enable_desktop_sharing: false
+enable_remote_desktop: false
+
+# User desktop configuration
+create_desktop_user: false
+desktop_username: "desktop"
+desktop_password: "desktop"
+
+# Accessibility
+enable_accessibility: true
+
+# Power management
+enable_power_management: true
+screen_timeout: 600  # 10 minutes
+
+# Network configuration
+enable_network_manager: true

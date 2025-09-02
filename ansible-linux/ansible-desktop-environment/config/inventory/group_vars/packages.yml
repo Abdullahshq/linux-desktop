@@ -1,0 +1,184 @@
+---
+# =============================================================================
+# PACKAGE DEFINITIONS
+# =============================================================================
+# This file contains all package lists organized by category and purpose.
+# Packages are grouped logically for easier management and maintenance.
+
+# =============================================================================
+# CORE SYSTEM PACKAGES
+# =============================================================================
+
+# Essential system packages installed on all hosts
+base_packages:
+  # Development tools
+  - default-jdk
+  - default-jdk-doc
+  - autoconf
+  - libtool
+  - git
+  - vim
+  
+  # System utilities
+  - bc
+  - jq
+  - sshpass
+  - netcat-openbsd
+  - ghostscript
+  
+  # Python and package management
+  - python3
+  - python3-pip
+  - python3-augeas
+  - python3-apt
+
+# =============================================================================
+# DESKTOP ENVIRONMENT PACKAGES
+# =============================================================================
+
+# GNOME desktop packages (avoiding XFCE/LXDE/Lubuntu as requested)
+desktop_packages:
+  # Core desktop environment
+  - ubuntu-desktop-minimal    # Minimal GNOME desktop
+  - gnome-terminal
+  - dconf-cli
+  - dconf-editor
+  - gnome-shell-extensions
+  
+  # Applications
+  - firefox
+  - libreoffice
+  - thunderbird
+  - evince                    # PDF viewer
+  - zenity                    # Dialog boxes
+  
+  # Media and graphics
+  - imagemagick
+  - pavucontrol              # Audio control
+  - gstreamer1.0-plugins-bad
+  - gstreamer1.0-plugins-ugly
+  - ffmpeg
+  - ubuntu-restricted-extras
+
+# Desktop monitoring and automation packages
+desktop_monitoring_packages:
+  - libanyevent-perl
+  - liblinux-inotify2-perl
+  - libset-scalar-perl
+
+# =============================================================================
+# REMOTE ACCESS PACKAGES
+# =============================================================================
+
+# XRDP and remote desktop packages
+xrdp_packages:
+  - xrdp
+  - xorgxrdp
+  - hxtools
+
+# =============================================================================
+# AUTHENTICATION AND DIRECTORY SERVICES
+# =============================================================================
+
+# Active Directory integration packages
+ad_packages:
+  # Kerberos authentication
+  - krb5-user
+  - keyutils
+  
+  # Samba and domain integration
+  - samba
+  - sssd
+  - sssd-tools
+  - adcli
+  
+  # Time synchronization (critical for AD)
+  - chrony
+
+# =============================================================================
+# NETWORK FILE SYSTEM PACKAGES
+# =============================================================================
+
+# NFS client and PAM mount packages
+nfs_packages:
+  - nfs-common
+  - libpam-mount
+
+# =============================================================================
+# CONTAINERIZATION PACKAGES
+# =============================================================================
+
+# Docker and container packages
+docker_packages:
+  - docker-ce
+  - unzip                    # For Docker Compose installation
+
+# =============================================================================
+# APPLICATION SERVICES PACKAGES
+# =============================================================================
+
+# Session manager Python packages
+session_manager_packages:
+  # Web framework
+  - python3-flask
+  - python3-flask-socketio
+  - python3-socketio
+  
+  # Async and networking
+  - python3-eventlet
+  - python3-requests
+  
+  # Cloud and deployment
+  - python3-boto3
+  - gunicorn
+
+# Load detector and monitoring packages
+load_detector_packages:
+  - python3-psutil           # System monitoring
+  - python3-requests         # HTTP requests
+
+# =============================================================================
+# PACKAGE GROUPS BY DEPLOYMENT TYPE
+# =============================================================================
+
+# Packages for single-user desktop environment
+single_user_packages:
+  - "{{ base_packages }}"
+  - "{{ desktop_packages }}"
+  # Note: XRDP and session management packages excluded
+
+# Packages for multi-user desktop environment  
+multi_user_packages:
+  - "{{ base_packages }}"
+  - "{{ desktop_packages }}"
+  - "{{ xrdp_packages }}"
+  - "{{ session_manager_packages }}"
+  - "{{ load_detector_packages }}"
+  - "{{ desktop_monitoring_packages }}"
+
+# Packages for Active Directory integration
+ad_integration_packages:
+  - "{{ ad_packages }}"
+  - "{{ nfs_packages }}"      # Often used together with AD
+
+# Packages for Docker support
+docker_support_packages:
+  - "{{ docker_packages }}"
+
+# =============================================================================
+# PACKAGE INSTALLATION SETTINGS
+# =============================================================================
+
+# Package manager settings
+package_manager_settings:
+  update_cache: true
+  cache_valid_time: 3600     # 1 hour
+  install_recommends: true
+  autoremove: true
+  autoclean: true
+
+# Package installation retry settings
+package_retry_settings:
+  retries: 3
+  delay: 5
+  backoff: 2

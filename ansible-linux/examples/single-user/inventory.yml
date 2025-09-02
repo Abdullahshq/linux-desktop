@@ -1,0 +1,28 @@
+---
+# Example inventory for single-user desktop environment
+all:
+  children:
+    desktop_environments:
+      hosts:
+        my-desktop:
+          ansible_host: 192.168.1.100
+          ansible_user: root
+          ansible_ssh_private_key_file: ~/.ssh/id_rsa
+      vars:
+        # Single-user configuration
+        deployment_type: "single-user"
+        
+        # Features
+        enable_docker: true
+        enable_session_manager: false
+        enable_load_detector: false
+        enable_xrdp: false
+        
+        # System settings
+        system_idle_time: 7200  # 2 hours (no auto-shutdown)
+        
+        # Optional: Active Directory (usually not needed for single-user)
+        enable_active_directory: false
+        
+        # Optional: NFS (usually not needed for single-user)
+        enable_nfs_client: false

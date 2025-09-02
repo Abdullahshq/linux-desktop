@@ -1,0 +1,92 @@
+---
+# Main deployment playbook for desktop environments
+- name: Deploy Desktop Environment
+  hosts: desktop_environments
+  become: true
+  gather_facts: true
+  
+  vars:
+    # Default deployment type (can be overridden)
+    deployment_type: "{{ deployment_type | default('multi-user') }}"
+    
+  pre_tasks:
+    - name: Display deployment information
+      debug:
+        msg: |
+          Deploying {{ deployment_type }} desktop environment
+          Target hosts: {{ ansible_play_hosts }}
+          Features enabled:
+          - Docker: {{ enable_docker | default(false) }}
+          - XRDP: {{ enable_xrdp | default(deployment_type == 'multi-user') }}
+          - Session Manager: {{ enable_session_manager | default(deployment_type == 'multi-user') }}
+          - Active Directory: {{ enable_active_directory | default(false) }}
+
+  roles:
+    - role: base-system
+      tags: ['base', 'system']
+    
+    - role: desktop-environment
+      tags: ['desktop', 'gui']
+    
+    - role: xrdp-server
+      when: enable_xrdp | default(deployment_type == 'multi-user')
+      tags: ['xrdp', 'remote']
+    
+    - role: session-manager
+      when: enable_session_manager | default(deployment_type == 'multi-user')
+      tags: ['session', 'management']
+    
+    - role: load-detector
+      when: enable_load_detector | default(deployment_type == 'multi-user')
+      tags: ['load', 'monitoring']
+    
+    - role: active-directory
+      when: enable_active_directory | default(false)
+      tags: ['ad', 'authentication']
+    
+    - role: nfs-client
+      when: enable_nfs_client | default(false)
+      tags: ['nfs', 'storage']
+    
+    - role: docker-user-namespaced
+      when: enable_docker | default(false)
+      tags: ['docker', 'containers']
+    
+    - role: system-hooks
+      tags: ['hooks', 'system']
+
+  post_tasks:
+    - name: Display deployment completion
+      debug:
+        msg: |
+          ✅ Desktop environment deployment completed successfully!
+          
+          Deployment Type: {{ deployment_type }}
+          
+          {% if deployment_type == 'multi-user' %}
+          🖥️  Multi-User Environment Ready:
+          - RDP Access: {{ ansible_default_ipv4.address }}:3389
+          - Session Manager: http://{{ ansible_default_ipv4.address }}:5000
+          - Load Detector: http://{{ ansible_default_ipv4.address }}:3332
+          {% else %}
+          🏠 Single-User Environment Ready:
+          - Local desktop environment configured
+          - Log in locally to access GNOME desktop
+          {% endif %}
+          
+          {% if enable_docker | default(false) %}
+          🐳 Docker: Enabled with user namespaces
+          {% endif %}
+          
+          {% if enable_active_directory | default(false) %}
+          🔐 Active Directory: Integrated
+          {% endif %}
+          
+          Next steps:
+          {% if deployment_type == 'multi-user' %}
+          1. Connect via RDP client to {{ ansible_default_ipv4.address }}:3389
+          2. Monitor sessions at http://{{ ansible_default_ipv4.address }}:5000
+          {% else %}
+          1. Log in locally to the desktop
+          2. Enjoy your GNOME desktop environment!
+          {% endif %}

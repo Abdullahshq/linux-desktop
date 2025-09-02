@@ -1,0 +1,9 @@
+[global]
+
+netbios name = {{ inventory_hostname | upper }}
+workgroup = {{ workgroup }}
+client signing = yes
+client use spnego = yes
+kerberos method = secrets and keytab
+realm = {{ krb_realm }}
+security = ads

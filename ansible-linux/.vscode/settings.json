@@ -1,0 +1,4 @@
+{
+    "ansible.python.interpreterPath": "/usr/bin/python3",
+    "kiroAgent.configureMCP": "Enabled"
+}

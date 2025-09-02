@@ -1,0 +1,12 @@
+[Unit]
+Description=Apporto Session Management App
+After=network.target
+
+[Service]
+User=root
+WorkingDirectory=/var/lib/apporto/session-manager
+ExecStart=/usr/bin/gunicorn3 --bind 0.0.0.0:{{ apporto.linux_session_manager_port | default(5000) }} -k eventlet --reload session_manager:app
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,51 @@
+---
+# Example inventory for multi-user desktop environment
+all:
+  children:
+    desktop_environments:
+      hosts:
+        desktop-server-01:
+          ansible_host: 192.168.1.100
+          ansible_user: root
+          max_concurrent_users: 15
+        desktop-server-02:
+          ansible_host: 192.168.1.101
+          ansible_user: root
+          max_concurrent_users: 10
+      vars:
+        # Multi-user configuration
+        deployment_type: "multi-user"
+        
+        # Core multi-user features
+        enable_xrdp: true
+        enable_session_manager: true
+        enable_load_detector: true
+        
+        # Optional features
+        enable_docker: true
+        enable_active_directory: true
+        enable_nfs_client: true
+        
+        # System settings
+        system_idle_time: 1800  # 30 minutes
+        desktop_session_timeout: 1800
+        
+        # Active Directory configuration
+        krb_realm: "COMPANY.COM"
+        workgroup: "COMPANY"
+        dc_server_id: "dc01"
+        ad_machine_join_acct:
+          user: "join-account"
+          pass: "{{ vault_ad_join_password }}"
+        ad_ou: "OU=DESKTOP-SERVERS"
+        ad_dc_path: "DC=company,DC=com"
+        
+        # NFS configuration
+        nfs_server: "nfs.company.com"
+        nfsv4_homes_path: "/homes"
+        nfs_mount_security: "krb5"
+        
+        # Service ports
+        apporto:
+          linux_session_manager_port: 5000
+          load_detector_port: 3332

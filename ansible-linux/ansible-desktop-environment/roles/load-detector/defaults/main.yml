@@ -1,0 +1,24 @@
+---
+# Load detector service defaults
+
+# Service configuration
+load_detector_port: 3332
+load_detector_bind_address: "0.0.0.0"
+
+# Monitoring settings
+check_interval: 30
+cpu_threshold: 80
+memory_threshold: 85
+disk_threshold: 90
+
+# Service management
+load_detector_service_enabled: true
+load_detector_service_state: "started"
+
+# Logging
+log_level: "INFO"
+log_file: "/var/log/load-detector.log"
+
+# Alert settings
+enable_alerts: false
+alert_email: ""

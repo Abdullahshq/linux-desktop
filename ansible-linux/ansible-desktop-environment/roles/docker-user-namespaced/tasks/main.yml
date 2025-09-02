@@ -1,0 +1,210 @@
+---
+# Docker user-namespaced configuration tasks
+- name: Add Docker repository key
+  apt_key:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    state: present
+  tags: packages
+
+- name: Add Docker repository
+  apt_repository:
+    repo: "deb [arch=amd64] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable"
+    state: present
+    update_cache: yes
+  tags: packages
+
+- name: Install Docker packages
+  apt:
+    name: "{{ docker_packages }}"
+    state: present
+  tags: packages
+
+- name: Stop and disable system Docker services
+  systemd:
+    name: "{{ item }}"
+    state: stopped
+    enabled: no
+  loop:
+    - docker
+    - docker.socket
+  tags: service
+
+- name: Configure Docker daemon
+  copy:
+    dest: /etc/docker/daemon.json
+    content: |
+      {
+        "bip": "192.168.200.1/22"
+      }
+    owner: root
+    group: root
+    mode: '0644'
+  tags: config
+
+- name: Create setup-suids script
+  copy:
+    dest: /usr/local/sbin/setup-suids.pl
+    content: |
+      #!/usr/bin/perl
+      
+      use strict;
+      use warnings;
+      
+      my $username = shift @ARGV;
+      unless (defined $username) {
+          print STDERR "Usage: $0 <username>\n";
+          exit 1;
+      }
+      
+      # Get user information
+      my ($login,$pass,$uid,$gid) = getpwnam($username);
+      unless (defined $uid) {
+          print STDERR "User $username not found\n";
+          exit 1;
+      }
+      
+      # Setup user-specific Docker socket directory
+      my $docker_dir = "/var/run/docker-$username";
+      unless (-d $docker_dir) {
+          mkdir $docker_dir, 0755 or die "Cannot create $docker_dir: $!";
+          chown $uid, $gid, $docker_dir;
+      }
+      
+      print "Setup completed for user: $username (UID: $uid)\n";
+    owner: root
+    group: root
+    mode: '0700'
+  tags: scripts
+
+- name: Create user Docker service template
+  copy:
+    dest: /etc/systemd/system/docker@.service
+    content: |
+      [Unit]
+      Description=Docker Application Container Engine for %i
+      Documentation=https://docs.docker.com
+      After=network-online.target firewalld.service containerd.service
+      Wants=network-online.target
+      Requires=docker.socket
+      
+      [Service]
+      Type=notify
+      ExecStart=/usr/bin/dockerd -H unix:///var/run/docker-%i.sock --pidfile=/var/run/docker-%i.pid
+      ExecReload=/bin/kill -s HUP $MAINPID
+      TimeoutSec=0
+      RestartSec=2
+      Restart=always
+      StartLimitBurst=3
+      StartLimitInterval=60s
+      LimitNOFILE=infinity
+      LimitNPROC=infinity
+      LimitCORE=infinity
+      TasksMax=infinity
+      Delegate=yes
+      KillMode=process
+      OOMScoreAdjust=-500
+      
+      [Install]
+      WantedBy=multi-user.target
+    owner: root
+    group: root
+    mode: '0644'
+  notify: reload systemd
+  tags: service
+
+- name: Divert original Docker binary
+  shell: dpkg-divert --divert /usr/bin/docker.dist --rename /usr/bin/docker
+  args:
+    creates: /usr/bin/docker.dist
+  tags: config
+
+- name: Create Docker user wrapper
+  copy:
+    dest: /usr/bin/docker.userwrapper
+    content: |
+      #!/bin/bash
+      
+      DOCKER_BIN=/usr/bin/docker.dist
+      
+      # Shared docker user namespace: ensure someone running sudo docker
+      # will get their local docker instance still.
+      docker_user=${SUDO_USER:-$(whoami)}
+      docker_user_uid=${SUDO_UID:-$UID}
+      if [ $docker_user_uid -gt 65536 ]; then
+          $DOCKER_BIN -H unix:///var/run/docker-${docker_user}.sock "$@"
+      else
+          $DOCKER_BIN "$@"
+      fi
+    owner: root
+    group: root
+    mode: '0755'
+  tags: scripts
+
+- name: Set Docker alternatives
+  community.general.alternatives:
+    name: docker
+    link: /usr/bin/docker
+    path: /usr/bin/docker.userwrapper
+    priority: 900
+  tags: config
+
+- name: Install Docker Compose
+  get_url:
+    url: "https://github.com/docker/compose/releases/download/1.24.0/docker-compose-{{ ansible_system }}-{{ ansible_architecture }}"
+    dest: /usr/local/bin/docker-compose.dist
+    mode: '0755'
+    owner: root
+    group: root
+  tags: packages
+
+- name: Create Docker Compose wrapper
+  copy:
+    dest: /usr/local/bin/docker-compose
+    content: |
+      #!/bin/bash
+
+      DOCKER_COMPOSE_BIN=/usr/local/bin/docker-compose.dist
+
+      # Shared docker user namespace: ensure someone running sudo docker
+      # will get their local docker instance still.
+      docker_user=${SUDO_USER:-$(whoami)}
+      docker_user_uid=${SUDO_UID:-$UID}
+      if [ $docker_user_uid -gt 65536 ]; then
+          $DOCKER_COMPOSE_BIN -H unix:///var/run/docker-${docker_user}.sock "$@"
+      else
+          $DOCKER_COMPOSE_BIN "$@"
+      fi
+    owner: root
+    group: root
+    mode: '0755'
+  tags: scripts
+
+- name: Create user Docker startup script
+  copy:
+    dest: /usr/local/etc/root-skel-scripts.d/90-start_users_docker_instance.sh
+    content: |
+      #!/bin/bash
+
+      echo "$(date) -- Starting docker instance for $PAM_USER"
+      /usr/local/sbin/setup-suids.pl $PAM_USER
+      systemctl start docker@$PAM_USER
+    owner: root
+    group: root
+    mode: '0750'
+  tags: scripts
+
+- name: Create user Docker shutdown script
+  copy:
+    dest: /usr/local/etc/root-shutdown-user-scripts.d/90-shutdown_users_docker_instance.sh
+    content: |
+      #!/bin/bash
+
+      echo "$(date) -- Running docker system prune for $PAM_USER"
+      docker -H unix:///var/run/docker-$PAM_USER.sock system prune --force
+
+      echo "$(date) -- Stopping docker instance for $PAM_USER"
+      systemctl stop docker@$PAM_USER
+    owner: root
+    group: root
+    mode: '0750'
+  tags: scripts

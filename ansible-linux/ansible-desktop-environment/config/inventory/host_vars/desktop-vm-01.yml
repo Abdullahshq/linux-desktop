@@ -1,0 +1,27 @@
+---
+# Host-specific variables for desktop-vm-01
+
+# Network Configuration
+ansible_host: 192.168.1.100
+ansible_user: root
+
+# Host-specific settings
+hostname: desktop-vm-01
+enable_docker: true
+enable_session_manager: true
+enable_load_detector: true
+
+# Resource allocation for this specific host
+max_concurrent_users: 10
+allocated_memory_gb: 16
+allocated_cpu_cores: 4
+
+# Host-specific Active Directory settings (if different from group)
+# ad_ou: "OU=TEST-SERVERS"
+
+# Host-specific services
+additional_services: []
+
+# Monitoring specific to this host
+monitoring_enabled: true
+alert_email: "admin@example.com"

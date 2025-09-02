@@ -1,0 +1,98 @@
+---
+# System hooks configuration tasks
+- name: Create apporto service directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0750'
+  loop:
+    - /etc/apporto
+    - /etc/apporto/shutdown-hooks.d
+    - /etc/apporto/startup-hooks.d
+    - /etc/apporto/services
+  tags: directories
+
+- name: Create startup hooks runner script
+  copy:
+    dest: /etc/apporto/services/run-startup-hooks.sh
+    content: |
+      #!/bin/bash
+      
+      shopt -s nullglob
+      
+      if [ -d "/etc/apporto/startup-hooks.d" ]; then
+          echo "Apporto Startup Hooks:"
+      
+          for hook in /etc/apporto/startup-hooks.d/*; do
+              echo "Executing startup hook: $hook"
+              $hook
+          done
+      fi
+    owner: root
+    group: root
+    mode: '0700'
+  tags: scripts
+
+- name: Create startup hooks systemd service
+  copy:
+    dest: /etc/systemd/system/apporto-startup-hooks.service
+    content: |
+      [Unit]
+      Description=Apporto startup hooks
+      Requires=xrdp.service
+      After=xrdp.service
+      
+      [Service]
+      ExecStart=/etc/apporto/services/run-startup-hooks.sh
+      
+      [Install]
+      WantedBy=multi-user.target
+    owner: root
+    group: root
+    mode: '0644'
+  notify:
+    - reload systemd
+    - enable startup hooks
+  tags: service
+
+- name: Create xcmds-as-user script
+  copy:
+    dest: /usr/local/bin/xcmds-as-user.sh
+    content: |
+      #!/bin/bash
+
+      trap '' SIGTERM
+
+      USERNAME=$(whoami)
+      PID_OF_SESSION_MANAGER=$(pgrep -u $USERNAME 'gnome-session|xfce4-session|lxsession' | head -1)
+      SESSION_MANAGER=$(PS_FORMAT="comm" ps --no-headers $PID_OF_SESSION_MANAGER 2>/dev/null || echo "unknown")
+      export PID_OF_SESSION_MANAGER
+      export SESSION_MANAGER
+
+      if [ ! -z "$PID_OF_SESSION_MANAGER" ]; then
+          # Can't set env vars in traditional way (eg. with source), something is preventing us from setting
+          # certain env vars (apparmor?)
+          # So, we must use the eval method
+          env_vars=$(cat /proc/$PID_OF_SESSION_MANAGER/environ 2>/dev/null | xargs -0 --max-args=1 echo | grep -E 'DBUS_SESSION_BUS_ADDRESS|DISPLAY|XAUTH' | tr '\n' ' ' )
+
+          # XXX: probably add alarm/kill and not background to avoid too many error windows if something goes south.?
+          eval "$env_vars $@"
+      else
+          echo "Usage: $0 <command> [arg1 ... argN]"
+          echo "Note: No active session manager found for user $USERNAME"
+          # Try to execute anyway with current environment
+          exec "$@"
+      fi
+    owner: root
+    group: root
+    mode: '0755'
+  tags: scripts
+
+- name: Enable startup hooks service
+  systemd:
+    name: apporto-startup-hooks
+    enabled: yes
+    daemon_reload: yes
+  tags: service

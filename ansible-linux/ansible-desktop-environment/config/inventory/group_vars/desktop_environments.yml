@@ -1,0 +1,103 @@
+---
+# =============================================================================
+# DESKTOP ENVIRONMENT GROUP CONFIGURATION
+# =============================================================================
+# This file contains configuration specific to desktop environment hosts.
+# These settings override global defaults for desktop-specific functionality.
+
+# =============================================================================
+# DEPLOYMENT TYPE CONFIGURATION
+# =============================================================================
+
+# Default deployment type for this group (can be overridden per host)
+deployment_type: "multi-user"  # Options: "single-user", "multi-user"
+
+# =============================================================================
+# FEATURE ENABLEMENT (Group Defaults)
+# =============================================================================
+
+# Enable desktop environment features for this group
+enable_desktop_environment: true
+enable_xrdp: "{{ deployment_type == 'multi-user' }}"
+enable_session_manager: "{{ deployment_type == 'multi-user' }}"
+enable_load_detector: "{{ deployment_type == 'multi-user' }}"
+
+# Optional features (can be enabled per host)
+enable_docker: false
+enable_active_directory: false
+enable_nfs_client: false
+
+# =============================================================================
+# DESKTOP ENVIRONMENT SPECIFIC SETTINGS
+# =============================================================================
+
+# Desktop session configuration
+desktop_session_timeout: 1800    # 30 minutes
+desktop_warning_timeout: 1500    # 25 minutes (5 min warning)
+
+# User session limits
+max_concurrent_users: 10
+max_idle_time: "{{ desktop_session_timeout }}"
+
+# =============================================================================
+# XRDP CONFIGURATION (Multi-user only)
+# =============================================================================
+
+# XRDP server settings
+xrdp_port: 3389
+xrdp_max_sessions: "{{ max_concurrent_users }}"
+xrdp_session_timeout: "{{ desktop_session_timeout }}"
+
+# =============================================================================
+# SESSION MANAGER CONFIGURATION (Multi-user only)
+# =============================================================================
+
+# Session manager settings
+session_manager_port: 5000
+session_manager_debug: false
+session_manager_log_level: "{{ log_level }}"
+
+# =============================================================================
+# LOAD DETECTOR CONFIGURATION (Multi-user only)
+# =============================================================================
+
+# Load detector settings
+load_detector_port: 3332
+load_detector_max_users: "{{ max_concurrent_users + 5 }}"  # Buffer for safety
+load_detector_memory_per_user: 2048  # MB
+
+# =============================================================================
+# DOCKER CONFIGURATION (When enabled)
+# =============================================================================
+
+# Docker settings
+docker_network_cidr: "192.168.200.1/22"
+docker_user_namespaced: true
+docker_auto_prune: true
+
+# =============================================================================
+# MONITORING AND HEALTH CHECKS
+# =============================================================================
+
+# Monitoring configuration
+enable_prtg_monitoring: true
+enable_haproxy_checks: "{{ deployment_type == 'multi-user' }}"
+enable_service_monitoring: true
+
+# Health check intervals (seconds)
+health_check_interval: 30
+service_check_interval: 60
+
+# =============================================================================
+# SYSTEM RESOURCE CONFIGURATION
+# =============================================================================
+
+# Resource limits per user
+max_user_processes: 4096
+max_open_files: 65536
+max_user_memory_mb: "{{ load_detector_memory_per_user }}"
+
+# System resource thresholds
+cpu_warning_threshold: 80    # Percent
+memory_warning_threshold: 85 # Percent
+disk_warning_threshold: 90   # Percent

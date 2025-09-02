@@ -1,0 +1,289 @@
+---
+# =============================================================================
+# SERVICE CONFIGURATION DEFINITIONS
+# =============================================================================
+# This file contains all service-related configurations, ports, and settings.
+# Organized by service type and deployment scenario.
+
+# =============================================================================
+# CORE SYSTEM SERVICES
+# =============================================================================
+
+# Essential system services that should always be running
+essential_services:
+  - name: ssh
+    enabled: true
+    state: started
+    description: "SSH daemon for remote access"
+  
+  - name: systemd-resolved
+    enabled: true
+    state: started
+    description: "DNS resolution service"
+  
+  - name: systemd-networkd
+    enabled: true
+    state: started
+    description: "Network management service"
+
+# =============================================================================
+# DESKTOP ENVIRONMENT SERVICES
+# =============================================================================
+
+# Desktop environment services
+desktop_services:
+  - name: gdm3
+    enabled: true
+    state: started
+    description: "GNOME Display Manager"
+    deployment_types: ["single-user", "multi-user"]
+  
+  - name: NetworkManager
+    enabled: true
+    state: started
+    description: "Network connection manager"
+    deployment_types: ["single-user", "multi-user"]
+
+# =============================================================================
+# REMOTE ACCESS SERVICES
+# =============================================================================
+
+# XRDP service configuration
+xrdp_service:
+  name: xrdp
+  port: 3389
+  enabled: true
+  state: started
+  description: "Remote Desktop Protocol server"
+  deployment_types: ["multi-user"]
+  config_file: /etc/xrdp/xrdp.ini
+  log_file: /var/log/xrdp.log
+
+# =============================================================================
+# APPLICATION SERVICES
+# =============================================================================
+
+# Session manager service configuration
+session_manager_service:
+  name: apporto-session-manager
+  port: 5000
+  enabled: true
+  state: started
+  description: "User session management service"
+  deployment_types: ["multi-user"]
+  working_directory: /var/lib/apporto/session-manager
+  user: root
+  restart_policy: always
+  environment:
+    - FLASK_ENV=production
+    - PYTHONPATH=/var/lib/apporto/session-manager
+
+# Load detector service configuration
+load_detector_service:
+  name: apporto-load-detector
+  port: 3332
+  enabled: true
+  state: started
+  description: "System load detection and monitoring service"
+  deployment_types: ["multi-user"]
+  working_directory: /usr/local/apporto/scripts
+  user: root
+  restart_policy: always
+  restart_sec: 10
+
+# System hooks service configuration
+startup_hooks_service:
+  name: apporto-startup-hooks
+  enabled: true
+  state: started
+  description: "System startup hooks execution service"
+  deployment_types: ["single-user", "multi-user"]
+  type: oneshot
+  remain_after_exit: true
+
+# =============================================================================
+# ACTIVE DIRECTORY SERVICES
+# =============================================================================
+
+# Active Directory integration services
+ad_services:
+  - name: sssd
+    enabled: true
+    state: started
+    description: "System Security Services Daemon"
+    deployment_types: ["single-user", "multi-user"]
+    condition: "{{ enable_active_directory | default(false) }}"
+  
+  - name: smbd
+    enabled: true
+    state: started
+    description: "Samba SMB daemon"
+    deployment_types: ["single-user", "multi-user"]
+    condition: "{{ enable_active_directory | default(false) }}"
+  
+  - name: nmbd
+    enabled: true
+    state: started
+    description: "Samba NetBIOS daemon"
+    deployment_types: ["single-user", "multi-user"]
+    condition: "{{ enable_active_directory | default(false) }}"
+  
+  - name: rpc-gssd
+    enabled: true
+    state: started
+    description: "RPC GSS daemon for NFS"
+    deployment_types: ["single-user", "multi-user"]
+    condition: "{{ enable_nfs_client | default(false) }}"
+
+# =============================================================================
+# DOCKER SERVICES
+# =============================================================================
+
+# Docker service configuration
+docker_service:
+  name: docker
+  enabled: false  # Disabled by default, user-specific instances used
+  state: stopped
+  description: "Docker container runtime (system-wide disabled)"
+  deployment_types: ["single-user", "multi-user"]
+  condition: "{{ enable_docker | default(false) }}"
+
+# Docker user service template
+docker_user_service_template:
+  name: "docker@"
+  description: "Docker container runtime for user %i"
+  type: notify
+  restart_policy: always
+  restart_sec: 2
+  condition: "{{ enable_docker | default(false) }}"
+
+# =============================================================================
+# SERVICE GROUPS BY DEPLOYMENT TYPE
+# =============================================================================
+
+# Services for single-user deployment
+single_user_services:
+  - "{{ essential_services }}"
+  - "{{ desktop_services | selectattr('deployment_types', 'contains', 'single-user') | list }}"
+  - "{{ startup_hooks_service }}"
+
+# Services for multi-user deployment
+multi_user_services:
+  - "{{ essential_services }}"
+  - "{{ desktop_services | selectattr('deployment_types', 'contains', 'multi-user') | list }}"
+  - "{{ xrdp_service }}"
+  - "{{ session_manager_service }}"
+  - "{{ load_detector_service }}"
+  - "{{ startup_hooks_service }}"
+
+# Services for Active Directory integration
+ad_integration_services:
+  - "{{ ad_services }}"
+
+# Services for Docker support
+docker_support_services:
+  - "{{ docker_service }}"
+
+# =============================================================================
+# PORT CONFIGURATIONS
+# =============================================================================
+
+# Network ports used by services
+service_ports:
+  ssh: 22
+  xrdp: 3389
+  session_manager: 5000
+  load_detector: 3332
+  haproxy_check: 3332  # Same as load detector
+  smb: 445
+  netbios: 139
+  kerberos: 88
+  ldap: 389
+  ldaps: 636
+
+# Firewall rules (if firewall is enabled)
+firewall_rules:
+  - port: "{{ service_ports.ssh }}"
+    protocol: tcp
+    rule: allow
+    description: "SSH access"
+  
+  - port: "{{ service_ports.xrdp }}"
+    protocol: tcp
+    rule: allow
+    description: "XRDP remote desktop"
+    condition: "{{ deployment_type == 'multi-user' }}"
+  
+  - port: "{{ service_ports.session_manager }}"
+    protocol: tcp
+    rule: allow
+    source: "127.0.0.1"
+    description: "Session manager (localhost only)"
+    condition: "{{ deployment_type == 'multi-user' }}"
+
+# =============================================================================
+# SERVICE MONITORING CONFIGURATION
+# =============================================================================
+
+# Service health check configuration
+service_health_checks:
+  xrdp:
+    check_command: "systemctl is-active xrdp"
+    check_port: "{{ service_ports.xrdp }}"
+    check_interval: 60
+  
+  session_manager:
+    check_command: "curl -f http://localhost:{{ service_ports.session_manager }}/current-sessions"
+    check_port: "{{ service_ports.session_manager }}"
+    check_interval: 30
+  
+  load_detector:
+    check_command: "curl -f http://localhost:{{ service_ports.load_detector }}/"
+    check_port: "{{ service_ports.load_detector }}"
+    check_interval: 30
+
+# =============================================================================
+# SERVICE RESTART POLICIES
+# =============================================================================
+
+# Service restart configuration
+service_restart_policies:
+  critical_services:
+    restart: always
+    restart_sec: 5
+    start_limit_burst: 3
+    start_limit_interval: 60
+  
+  application_services:
+    restart: always
+    restart_sec: 10
+    start_limit_burst: 5
+    start_limit_interval: 300
+  
+  optional_services:
+    restart: on-failure
+    restart_sec: 30
+    start_limit_burst: 2
+    start_limit_interval: 600
+
+# =============================================================================
+# SERVICE DEPENDENCIES
+# =============================================================================
+
+# Service dependency mapping
+service_dependencies:
+  xrdp:
+    requires: ["network.target"]
+    after: ["network.target", "gdm3.service"]
+  
+  session_manager:
+    requires: ["network.target"]
+    after: ["network.target", "xrdp.service"]
+  
+  load_detector:
+    requires: ["network.target"]
+    after: ["network.target"]
+  
+  sssd:
+    requires: ["network.target"]
+    after: ["network.target", "chrony.service"]

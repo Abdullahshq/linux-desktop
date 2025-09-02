@@ -1,0 +1,31 @@
+---
+# Session manager service defaults
+
+# Service configuration
+session_manager_port: 5000
+session_manager_bind_address: "0.0.0.0"
+
+# Session settings
+max_sessions: 50
+session_timeout: 3600
+idle_timeout: 1800
+
+# Authentication
+enable_authentication: true
+session_secret_key: "change-this-secret-key"
+
+# Database settings
+database_type: "sqlite"
+database_path: "/var/lib/session-manager/sessions.db"
+
+# Service management
+session_manager_service_enabled: true
+session_manager_service_state: "started"
+
+# Logging
+log_level: "INFO"
+log_file: "/var/log/session-manager.log"
+
+# Web interface
+enable_web_interface: true
+web_interface_port: 5000

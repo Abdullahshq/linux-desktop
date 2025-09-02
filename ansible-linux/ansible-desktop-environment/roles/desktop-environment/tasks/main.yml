@@ -1,0 +1,176 @@
+---
+# Complete desktop environment installation and configuration
+# Converted from Salt linux-base-desktop state
+
+- name: Update package cache
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+  become: yes
+
+- name: Fix broken packages
+  shell: |
+    apt-get -f install -y
+    dpkg --configure -a
+  become: yes
+  changed_when: false
+
+- name: Install Ubuntu desktop packages (GNOME only)
+  apt:
+    name: "{{ desktop_packages }}"
+    state: present
+    install_recommends: yes
+  become: yes
+  tags: packages
+
+- name: Install desktop monitoring packages
+  apt:
+    name: "{{ desktop_monitoring_packages }}"
+    state: present
+  become: yes
+  tags: packages
+
+- name: Install XRDP packages
+  apt:
+    name:
+      - xrdp
+      - xorgxrdp
+    state: present
+  become: yes
+  when: enable_xrdp | default(true)
+
+- name: Configure XRDP service
+  systemd:
+    name: xrdp
+    enabled: yes
+    state: started
+  become: yes
+  when: enable_xrdp | default(true)
+
+- name: Add xrdp user to ssl-cert group
+  user:
+    name: xrdp
+    groups: ssl-cert
+    append: yes
+  become: yes
+  when: enable_xrdp | default(true)
+
+- name: Create skeleton directories for users
+  file:
+    path: "/usr/local/etc/skel.d/00-multiuser/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - Desktop
+    - Documents
+    - Downloads
+    - Music
+    - Pictures
+    - Videos
+    - Templates
+    - Public
+  tags: skel
+
+- name: Create .config directory for skeleton
+  file:
+    path: /usr/local/etc/skel.d/00-multiuser/.config
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  tags: skel
+
+- name: Configure user directories template
+  copy:
+    dest: /usr/local/etc/skel.d/00-multiuser/.config/user-dirs.dirs
+    content: |
+      # This file is written by xdg-user-dirs-update
+      XDG_DESKTOP_DIR="$HOME/Desktop"
+      XDG_DOWNLOAD_DIR="$HOME/Downloads"
+      XDG_TEMPLATES_DIR="$HOME/Templates"
+      XDG_PUBLICSHARE_DIR="$HOME/Public"
+      XDG_DOCUMENTS_DIR="$HOME/Documents"
+      XDG_MUSIC_DIR="$HOME/Music"
+      XDG_PICTURES_DIR="$HOME/Pictures"
+      XDG_VIDEOS_DIR="$HOME/Videos"
+    owner: root
+    group: root
+    mode: '0644'
+  tags: skel
+
+- name: Configure user locale template
+  copy:
+    dest: /usr/local/etc/skel.d/00-multiuser/.config/user-dirs.locale
+    content: "en_US"
+    owner: root
+    group: root
+    mode: '0644'
+  tags: skel
+
+- name: Configure Qt settings template
+  copy:
+    dest: /usr/local/etc/skel.d/00-multiuser/.config/Trolltech.conf
+    content: |
+      [Qt]
+      font="Noto Sans,9,-1,5,50,0,0,0,0,0"
+      style=GTK+
+      doubleClickInterval=400
+      cursorFlashTime=1200
+    owner: root
+    group: root
+    mode: '0644'
+  tags: skel
+
+- name: Create user initialization script
+  copy:
+    dest: /usr/local/bin/initialize-user-desktop.sh
+    content: |
+      #!/bin/bash
+      # User desktop initialization script
+      
+      if [ ! -f $HOME/.config/apporto/LINUX_XRDP_DESKTOP_INITIALIZED ]; then
+          echo "$(date) -- Starting copying skeleton dirs to $HOME"
+          rsync -a --no-p /etc/skel/ $HOME/
+          for skel_dir in /usr/local/etc/skel.d/*; do
+              echo $skel_dir
+              rsync -a --no-p $skel_dir/ $HOME/
+          done
+
+          for file in $(find $HOME -type f -print0 | xargs -0 grep '##USER_HOME_DIR##' 2>/dev/null | awk -F: '{print $1}'|uniq); do
+              perl -npe "s|##USER_HOME_DIR##|$HOME|g;" -i.bak $file
+          done
+
+          echo "$(date) -- Finished copying skeleton dirs to $HOME"
+
+          mkdir -p $HOME/.config/apporto/
+          mkdir -p $HOME/.local/
+          echo "State file to indicate desktop configuration has been initialized already." > $HOME/.config/apporto/LINUX_XRDP_DESKTOP_INITIALIZED
+          echo "Deleting this file will cause the initial desktop state to be copied over again." >> $HOME/.config/apporto/LINUX_XRDP_DESKTOP_INITIALIZED
+          chmod 700 $HOME/.config/
+          chmod 700 $HOME/.local/
+      fi
+
+      # Handle other linux requirements (eg. nvm install):
+      if [ -d /usr/local/etc/skel-scripts.d ]; then
+          for script in /usr/local/etc/skel-scripts.d/*.sh
+          do
+              echo "$(date) -- Running skel-scripts.d script: $script"
+              $script
+          done
+      fi
+    owner: root
+    group: root
+    mode: '0755'
+  tags: scripts
+
+- name: Disable automatic package upgrades
+  copy:
+    dest: /etc/apt/apt.conf.d/99disable-auto-upgrades
+    content: |
+      APT::Periodic::Unattended-Upgrade "0";
+    owner: root
+    group: root
+    mode: '0644'
+  tags: config

@@ -1,0 +1,85 @@
+---
+# =============================================================================
+# GLOBAL CONFIGURATION FOR ALL HOSTS
+# =============================================================================
+# This file contains core system settings and defaults that apply to all hosts.
+# Package definitions, directories, and service configs are in separate files.
+
+# =============================================================================
+# SYSTEM DEFAULTS
+# =============================================================================
+
+# Default system locale and timezone
+system_locale: "en_US.UTF-8"
+system_timezone: "Etc/UTC"
+
+# Default shell for users
+default_shell: "/bin/bash"
+
+# System resource limits
+max_user_processes: 4096
+max_open_files: 65536
+
+# =============================================================================
+# DESKTOP ENVIRONMENT SETTINGS
+# =============================================================================
+
+# Desktop environment type (gnome, kde, xfce - but we use gnome)
+desktop_environment: "gnome"
+
+# Desktop session timeout settings (in seconds)
+desktop_session_timeout: 1800    # 30 minutes
+desktop_warning_timeout: 1500    # 25 minutes (5 min warning)
+
+# User environment settings
+create_user_homes: true
+copy_skel_on_login: true
+
+# =============================================================================
+# SECURITY AND SYSTEM SETTINGS
+# =============================================================================
+
+# Package management settings
+disable_auto_updates: true
+enable_unattended_upgrades: false
+
+# Security settings
+enable_firewall: false  # Managed externally
+ssh_password_auth: false
+ssh_root_login: true    # For deployment only
+
+# =============================================================================
+# LOGGING AND MONITORING
+# =============================================================================
+
+# Log settings
+log_level: "INFO"
+log_retention_days: 7
+enable_log_rotation: true
+
+# Monitoring settings
+enable_system_monitoring: true
+enable_performance_monitoring: true
+
+# =============================================================================
+# FEATURE FLAGS (Global Defaults)
+# =============================================================================
+# These can be overridden in host_vars or group_vars
+
+# Core features
+enable_desktop_environment: true
+enable_base_packages: true
+
+# Optional features (can be overridden per host/group)
+enable_docker: false
+enable_session_manager: false
+enable_load_detector: false
+enable_xrdp: false
+enable_active_directory: false
+enable_nfs_client: false
+
+# =============================================================================
+# IMPORT OTHER CONFIGURATION FILES
+# =============================================================================
+# Package definitions, directories, and services are defined in separate files
+# This keeps this file focused on core configuration only

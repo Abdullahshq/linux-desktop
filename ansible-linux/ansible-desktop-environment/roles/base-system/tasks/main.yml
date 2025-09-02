@@ -1,0 +1,66 @@
+---
+# Base system configuration tasks
+- name: Install base system packages
+  apt:
+    name: "{{ base_packages }}"
+    state: present
+    install_recommends: yes
+  tags: packages
+
+- name: Set vim as default editor
+  community.general.alternatives:
+    name: editor
+    path: /usr/bin/vim.basic
+  tags: config
+
+- name: Configure US locale
+  locale_gen:
+    name: en_US.UTF-8
+    state: present
+  tags: locale
+
+- name: Set system locale
+  lineinfile:
+    path: /etc/default/locale
+    regexp: '^LANG='
+    line: 'LANG=en_US.UTF-8'
+    create: yes
+  tags: locale
+
+- name: Create apporto directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop: "{{ apporto_directories }}"
+  tags: directories
+
+- name: Configure PATH for local binaries
+  copy:
+    dest: /etc/profile.d/ensure-local-sbin.sh
+    content: |
+      if ! echo $PATH | grep /local/sbin > /dev/null 2>&1; then
+          PATH=$PATH:/usr/local/sbin
+          export PATH
+      fi
+    owner: root
+    group: root
+    mode: '0644'
+  tags: config
+
+- name: Configure sudo secure_path
+  copy:
+    dest: /etc/sudoers.d/99-ensure-local-dirs
+    content: |
+      Defaults secure_path="/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/sbin:/usr/local/bin"
+    owner: root
+    group: root
+    mode: '0644'
+  tags: config
+
+- name: Set timezone to UTC
+  timezone:
+    name: Etc/UTC
+  tags: config

@@ -1,0 +1,82 @@
+---
+# Main playbook for desktop environment deployment
+- name: Deploy Custom Desktop Environment
+  hosts: desktop_environments
+  become: yes
+  gather_facts: yes
+  
+  pre_tasks:
+    - name: Update package cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+      tags: always
+
+    - name: Fix broken packages
+      shell: |
+        apt-get update -y && \
+        apt-get upgrade -y && \
+        apt autoremove -y && \
+        apt clean && \
+        apt install -f -y
+      tags: always
+
+  roles:
+    - role: base-system
+      tags: base
+    
+    - role: desktop-environment
+      tags: desktop
+    
+    - role: xrdp-server
+      tags: xrdp
+    
+    - role: active-directory
+      tags: ad
+      when: krb_realm is defined
+    
+    - role: nfs-client
+      tags: nfs
+      when: nfs_server is defined
+    
+    - role: session-manager
+      tags: session
+      when: enable_session_manager | default(true)
+    
+    - role: load-detector
+      tags: load
+      when: enable_load_detector | default(true)
+    
+    - role: docker-user-namespaced
+      tags: docker
+      when: enable_docker | default(true)
+    
+    - role: system-hooks
+      tags: hooks
+
+  post_tasks:
+    - name: Ensure all services are started and enabled
+      systemd:
+        name: "{{ item }}"
+        state: started
+        enabled: yes
+        daemon_reload: yes
+      loop:
+        - xrdp
+        - apporto-session-manager
+        - apporto-startup-hooks
+      ignore_errors: yes
+      tags: always
+
+    - name: Display deployment summary
+      debug:
+        msg: |
+          Desktop environment deployment completed successfully!
+          
+          Services configured:
+          - XRDP Server (port 3389)
+          - Session Manager (port {{ apporto.linux_session_manager_port | default(5000) }})
+          - Load Detector (port {{ apporto.load_detector_port | default(3332) }})
+          
+          You can now connect via RDP to: {{ ansible_host }}:3389
+      tags: always

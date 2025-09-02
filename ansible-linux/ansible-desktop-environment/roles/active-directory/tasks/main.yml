@@ -1,0 +1,124 @@
+---
+# Active Directory integration tasks
+- name: Install AD integration packages
+  apt:
+    name: "{{ ad_packages }}"
+    state: present
+  tags: packages
+
+- name: Backup original krb5.conf
+  copy:
+    src: /etc/krb5.conf
+    dest: /etc/krb5.conf.def
+    remote_src: yes
+    backup: yes
+  ignore_errors: yes
+  tags: config
+
+- name: Configure Kerberos
+  template:
+    src: krb5.conf.j2
+    dest: /etc/krb5.conf
+    owner: root
+    group: root
+    mode: '0644'
+    backup: yes
+  notify: restart sssd
+  tags: config
+
+- name: Backup original smb.conf
+  copy:
+    src: /etc/samba/smb.conf
+    dest: /etc/samba/smb.conf.def
+    remote_src: yes
+    backup: yes
+  ignore_errors: yes
+  tags: config
+
+- name: Configure Samba
+  template:
+    src: smb.conf.j2
+    dest: /etc/samba/smb.conf
+    owner: root
+    group: root
+    mode: '0644'
+    backup: yes
+  notify: restart samba services
+  tags: config
+
+- name: Configure SSSD
+  template:
+    src: sssd.conf.j2
+    dest: /etc/sssd/sssd.conf
+    owner: root
+    group: root
+    mode: '0600'
+    backup: yes
+  notify: restart sssd
+  tags: config
+
+- name: Configure idmapd for NFS
+  lineinfile:
+    path: /etc/idmapd.conf
+    regexp: '^.*Domain\s*=.+'
+    line: 'Domain = {{ krb_realm }}'
+    backup: yes
+  notify: clear nfsidmap cache
+  tags: config
+
+- name: Setup hostname
+  hostname:
+    name: "{{ inventory_hostname }}.{{ krb_realm | lower }}"
+  tags: config
+
+- name: Create cleanup script for cloned systems
+  copy:
+    dest: /usr/local/bin/cleanup-ad-join.sh
+    content: |
+      #!/bin/bash
+      
+      systemctl stop sssd
+      rm -f /var/lib/sss/db/*
+      
+      rm -f /etc/krb5.keytab /etc/krb5.conf /etc/sssd/sssd.conf
+      find /var/log -name '*.gz' | xargs rm -f
+      find /var/log -name '*.1' | xargs rm -f
+      for logfile in $(find /var/log -type f -name '*log'); do
+          cat /dev/null > $logfile
+      done
+      
+      cat /dev/null > /var/log/wtmp
+      cat /dev/null > /var/log/btmp
+      
+      journalctl --rotate
+      journalctl -m --vacuum-time=1s
+      
+      rm -f /var/log/journal/*/user-*.journal
+      rm -f /etc/AD_REALM_JOINED.saltstate /etc/NFS_SPN_CREATED.saltstate
+    owner: root
+    group: root
+    mode: '0755'
+  tags: scripts
+
+- name: Join AD domain
+  shell: |
+    net ads join --no-dns-updates -S {{ dc_server_id }}.apporto.com \
+    -U "{{ ad_machine_join_acct.user }}%{{ ad_machine_join_acct.pass }}" \
+    createcomputer="{{ ad_ou }},{{ ad_dc_path }}" && \
+    touch /etc/AD_REALM_JOINED.ansible
+  args:
+    creates: /etc/AD_REALM_JOINED.ansible
+  notify: restart sssd
+  tags: join
+
+- name: Start and enable services
+  systemd:
+    name: "{{ item }}"
+    state: started
+    enabled: yes
+  loop:
+    - sssd
+    - smbd
+    - nmbd
+    - rpc-gssd
+  tags: service

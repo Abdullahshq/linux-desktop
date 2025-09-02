@@ -1,0 +1,87 @@
+# Ansible specific
+*.retry
+.vault_pass
+vault_pass.txt
+
+# Inventory files with sensitive data
+inventory/production/
+inventory/staging/
+inventory/**/vault.yml
+inventory/**/secrets.yml
+
+# Test files
+inventory/test-hosts.yml
+inventory/group_vars/test.yml
+scripts/quick-test.sh
+scripts/full-test.sh
+
+# Logs and temporary files
+logs/
+*.log
+*.tmp
+/tmp/
+
+# SSH keys and certificates
+*.pem
+*.key
+*.crt
+id_rsa*
+known_hosts
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+
+# OS specific
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Editor specific
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.vim/
+
+# Backup files
+*.bak
+*.backup
+*.orig
+
+# Test results
+test-results.log
+validation-report.txt
+
+# Vagrant
+.vagrant/
+*.box
+
+# Terraform (if used for infrastructure)
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# Docker
+.dockerignore
+
+# Local configuration overrides
+local.yml
+local_vars.yml
+override.yml
+
+# Sensitive configuration
+secrets/
+private/
+confidential/

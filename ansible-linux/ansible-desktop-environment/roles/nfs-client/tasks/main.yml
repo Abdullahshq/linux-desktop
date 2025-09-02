@@ -1,0 +1,53 @@
+---
+# NFS client configuration tasks
+- name: Install NFS packages
+  apt:
+    name: "{{ nfs_packages }}"
+    state: present
+  tags: packages
+
+- name: Backup original pam_mount.conf.xml
+  copy:
+    src: /etc/security/pam_mount.conf.xml
+    dest: /etc/security/pam_mount.conf.xml.def
+    remote_src: yes
+    backup: yes
+  ignore_errors: yes
+  tags: config
+
+- name: Configure PAM mount
+  template:
+    src: pam_mount.conf.xml.j2
+    dest: /etc/security/pam_mount.conf.xml
+    owner: root
+    group: root
+    mode: '0644'
+    backup: yes
+  tags: config
+
+- name: Configure PAM for mkhomedir
+  lineinfile:
+    path: /etc/pam.d/common-session
+    line: "session required pam_mkhomedir.so skel=/etc/skel umask=0022"
+    insertafter: "session.*pam_unix.so"
+  tags: config
+
+- name: Create NFS mount points
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - /mnt/nfs
+    - /mnt/nfs/homes
+  tags: config
+
+- name: Configure fstab for NFS homes (if needed)
+  lineinfile:
+    path: /etc/fstab
+    line: "{{ nfs_server }}:{{ nfsv4_homes_path }} /mnt/nfs/homes nfs4 {{ nfs_mount_security }},rw,hard,intr 0 0"
+    state: present
+  when: nfs_server is defined and nfsv4_homes_path is defined
+  tags: config

@@ -1,0 +1,18 @@
+---
+# Active Directory handlers
+- name: restart sssd
+  systemd:
+    name: sssd
+    state: restarted
+    daemon_reload: yes
+
+- name: restart samba services
+  systemd:
+    name: "{{ item }}"
+    state: restarted
+  loop:
+    - smbd
+    - nmbd
+
+- name: clear nfsidmap cache
+  command: nfsidmap -c

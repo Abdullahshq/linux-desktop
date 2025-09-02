@@ -1,0 +1,54 @@
+---
+# XRDP server role default variables
+
+# XRDP configuration
+xrdp_port: 3389
+xrdp_listen_address: "0.0.0.0"
+
+# XRDP packages
+xrdp_packages:
+  - xrdp
+  - xorgxrdp
+
+# Session configuration
+xrdp_session_manager: "gnome-session"
+xrdp_desktop_environment: "gnome"
+
+# Security settings
+xrdp_security_layer: "rdp"
+xrdp_certificate_file: ""
+xrdp_key_file: ""
+
+# Performance settings
+xrdp_max_sessions: 50
+xrdp_session_timeout: 0
+
+# User configuration
+xrdp_allow_users: []
+xrdp_deny_users: []
+
+# Firewall configuration
+enable_firewall_rules: true
+firewall_zone: "public"
+
+# Service configuration
+xrdp_service_enabled: true
+xrdp_service_state: "started"
+
+# Logging
+xrdp_log_level: "INFO"
+xrdp_log_file: "/var/log/xrdp.log"
+xrdp_sesman_log_file: "/var/log/xrdp-sesman.log"
+
+# Connection settings
+xrdp_tcp_nodelay: true
+xrdp_tcp_keepalive: true
+
+# Audio redirection
+enable_audio_redirection: true
+
+# Drive redirection
+enable_drive_redirection: true
+
+# Clipboard sharing
+enable_clipboard_sharing: true

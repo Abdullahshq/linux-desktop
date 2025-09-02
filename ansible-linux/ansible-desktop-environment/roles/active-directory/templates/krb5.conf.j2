@@ -1,0 +1,22 @@
+[libdefaults]
+    default_realm = {{ krb_realm }}
+    kdc_timesync = 1
+    ccache_type = 4
+    forwardable = true
+    proxiable = true
+    fcc-mit-ticketflags = true
+
+[realms]
+    {{ krb_realm }} = {
+        kdc = {{ dc_server_id }}.{{ krb_realm | lower }}
+        admin_server = {{ dc_server_id }}.{{ krb_realm | lower }}
+        default_domain = {{ krb_realm | lower }}
+    }
+
+[domain_realm]
+    .{{ krb_realm | lower }} = {{ krb_realm }}
+    {{ krb_realm | lower }} = {{ krb_realm }}
+
+[login]
+    krb4_convert = true
+    krb4_get_tickets = false

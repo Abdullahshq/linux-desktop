@@ -1,0 +1,29 @@
+---
+# Active Directory integration defaults
+
+# AD configuration
+krb_realm: ""
+ad_domain: ""
+ad_server: ""
+ad_admin_user: ""
+ad_admin_password: ""
+
+# Join domain
+join_domain: false
+
+# SSSD configuration
+sssd_config_template: "sssd.conf.j2"
+
+# Kerberos configuration
+krb5_config_template: "krb5.conf.j2"
+
+# PAM configuration
+enable_pam_mkhomedir: true
+
+# Home directory creation
+create_home_dirs: true
+home_dir_permissions: "0755"
+
+# Service configuration
+sssd_service_enabled: true
+sssd_service_state: "started"

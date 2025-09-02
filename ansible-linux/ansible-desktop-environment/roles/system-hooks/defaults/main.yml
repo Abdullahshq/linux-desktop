@@ -1,0 +1,25 @@
+---
+# System hooks defaults
+
+# Hook configuration
+enable_startup_hooks: true
+enable_shutdown_hooks: true
+enable_login_hooks: true
+
+# Hook directories
+hooks_directory: "/usr/local/bin/hooks"
+startup_hooks_dir: "{{ hooks_directory }}/startup"
+shutdown_hooks_dir: "{{ hooks_directory }}/shutdown"
+login_hooks_dir: "{{ hooks_directory }}/login"
+
+# Service configuration
+hooks_service_enabled: true
+hooks_service_state: "started"
+
+# Logging
+enable_hook_logging: true
+hook_log_file: "/var/log/system-hooks.log"
+
+# Permissions
+hook_file_permissions: "0755"
+hook_dir_permissions: "0755"

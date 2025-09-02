@@ -1,0 +1,23 @@
+---
+# Docker user namespaced defaults
+
+# Docker configuration
+docker_packages:
+  - docker.io
+  - docker-compose
+
+# User namespace configuration
+enable_user_namespaces: true
+docker_daemon_config:
+  userns-remap: "default"
+  storage-driver: "overlay2"
+
+# Service configuration
+docker_service_enabled: true
+docker_service_state: "started"
+
+# User configuration
+docker_users: []
+
+# Security settings
+docker_rootless: false

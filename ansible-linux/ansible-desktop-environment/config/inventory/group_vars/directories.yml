@@ -1,0 +1,250 @@
+---
+# =============================================================================
+# DIRECTORY STRUCTURE DEFINITIONS
+# =============================================================================
+# This file contains all directory paths and structures used by the system.
+# Organized by purpose and component for easier management.
+
+# =============================================================================
+# CORE SYSTEM DIRECTORIES
+# =============================================================================
+
+# Main application directories
+apporto_base_directories:
+  - path: /etc/apporto
+    owner: root
+    group: root
+    mode: '0755'
+    description: "Main configuration directory"
+  
+  - path: /usr/local/apporto
+    owner: root
+    group: root
+    mode: '0755'
+    description: "Application installation directory"
+  
+  - path: /var/lib/apporto
+    owner: root
+    group: root
+    mode: '0755'
+    description: "Application data directory"
+
+# =============================================================================
+# CONFIGURATION DIRECTORIES
+# =============================================================================
+
+# System configuration directories
+apporto_config_directories:
+  - path: /etc/apporto/services
+    owner: root
+    group: root
+    mode: '0755'
+    description: "Service configuration files"
+
+# =============================================================================
+# HOOK SYSTEM DIRECTORIES
+# =============================================================================
+
+# System hook directories for startup and shutdown scripts
+apporto_hook_directories:
+  - path: /etc/apporto/startup-hooks.d
+    owner: root
+    group: root
+    mode: '0755'
+    description: "System startup hook scripts"
+  
+  - path: /etc/apporto/shutdown-hooks.d
+    owner: root
+    group: root
+    mode: '0755'
+    description: "System shutdown hook scripts"
+
+# =============================================================================
+# APPLICATION SCRIPT DIRECTORIES
+# =============================================================================
+
+# Application script directories
+apporto_script_directories:
+  - path: /usr/local/apporto/scripts
+    owner: root
+    group: root
+    mode: '0755'
+    description: "Custom application scripts"
+
+# =============================================================================
+# USER SKELETON DIRECTORIES
+# =============================================================================
+
+# User skeleton and initialization directories
+apporto_user_directories:
+  - path: /usr/local/etc/skel.d
+    owner: root
+    group: root
+    mode: '0755'
+    description: "User skeleton files directory"
+  
+  - path: /usr/local/etc/skel-scripts.d
+    owner: root
+    group: root
+    mode: '0750'
+    description: "User initialization scripts"
+  
+  - path: /usr/local/etc/root-skel-scripts.d
+    owner: root
+    group: root
+    mode: '0750'
+    description: "Root user initialization scripts"
+  
+  - path: /usr/local/etc/root-shutdown-user-scripts.d
+    owner: root
+    group: root
+    mode: '0750'
+    description: "User shutdown scripts run as root"
+
+# User skeleton subdirectories (created within skel.d)
+user_skeleton_subdirs:
+  - path: /usr/local/etc/skel.d/00-multiuser
+    owner: root
+    group: root
+    mode: '0755'
+    description: "Multi-user skeleton base"
+  
+  - path: /usr/local/etc/skel.d/00-multiuser/.config
+    owner: root
+    group: root
+    mode: '0755'
+    description: "User configuration directory template"
+
+# Standard user directories (created in skeleton)
+standard_user_directories:
+  - Desktop
+  - Documents
+  - Downloads
+  - Music
+  - Pictures
+  - Videos
+  - Templates
+  - Public
+
+# =============================================================================
+# SERVICE-SPECIFIC DIRECTORIES
+# =============================================================================
+
+# Session manager directories
+session_manager_directories:
+  - path: /var/lib/apporto/session-manager
+    owner: root
+    group: root
+    mode: '0755'
+    description: "Session manager application directory"
+  
+  - path: /var/log/apporto
+    owner: root
+    group: root
+    mode: '0755'
+    description: "Application log directory"
+
+# Load detector directories
+load_detector_directories:
+  - path: /var/lib/apporto/load-detector
+    owner: root
+    group: root
+    mode: '0755'
+    description: "Load detector data directory"
+
+# =============================================================================
+# DOCKER-SPECIFIC DIRECTORIES
+# =============================================================================
+
+# Docker user namespace directories
+docker_directories:
+  - path: /var/lib/docker-users
+    owner: root
+    group: root
+    mode: '0755'
+    description: "Docker user namespace data"
+  
+  - path: /etc/docker/users
+    owner: root
+    group: root
+    mode: '0755'
+    description: "Docker user configurations"
+
+# =============================================================================
+# TEMPORARY AND RUNTIME DIRECTORIES
+# =============================================================================
+
+# Runtime directories
+runtime_directories:
+  - path: /run/apporto
+    owner: root
+    group: root
+    mode: '0755'
+    description: "Runtime state directory"
+  
+  - path: /tmp/apporto
+    owner: root
+    group: root
+    mode: '1777'  # Sticky bit for tmp
+    description: "Temporary files directory"
+
+# =============================================================================
+# CRON AND SCHEDULED TASK DIRECTORIES
+# =============================================================================
+
+# Cron script directories
+cron_directories:
+  - path: /usr/local/etc/crons
+    owner: root
+    group: root
+    mode: '0755'
+    description: "Custom cron scripts"
+
+# =============================================================================
+# COMBINED DIRECTORY LISTS
+# =============================================================================
+
+# All directories combined for easy iteration
+apporto_directories: >-
+  {{
+    apporto_base_directories +
+    apporto_config_directories +
+    apporto_hook_directories +
+    apporto_script_directories +
+    apporto_user_directories +
+    session_manager_directories +
+    load_detector_directories +
+    runtime_directories +
+    cron_directories
+  }}
+
+# Essential directories only (minimal installation)
+essential_directories: >-
+  {{
+    apporto_base_directories +
+    apporto_config_directories +
+    apporto_script_directories
+  }}
+
+# Multi-user specific directories
+multiuser_directories: >-
+  {{
+    apporto_directories +
+    user_skeleton_subdirs
+  }}
+
+# Single-user specific directories (subset)
+singleuser_directories: >-
+  {{
+    apporto_base_directories +
+    apporto_config_directories +
+    apporto_script_directories +
+    runtime_directories
+  }}
+
+# Docker-enabled directories
+docker_enabled_directories: >-
+  {{
+    apporto_directories +
+    docker_directories
+  }}

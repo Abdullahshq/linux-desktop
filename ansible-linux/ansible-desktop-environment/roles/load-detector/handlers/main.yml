@@ -1,0 +1,11 @@
+---
+# Load detector handlers
+- name: reload systemd
+  systemd:
+    daemon_reload: yes
+
+- name: restart load detector
+  systemd:
+    name: apporto-load-detector
+    state: restarted
+    daemon_reload: yes

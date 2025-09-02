@@ -1,0 +1,123 @@
+---
+# Single-user desktop environment playbook
+# This creates a local desktop environment without XRDP or multi-user features
+- name: Deploy Single-User Desktop Environment
+  hosts: desktop_environments
+  become: yes
+  gather_facts: yes
+  
+  pre_tasks:
+    - name: Update package cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+      tags: always
+
+    - name: Fix broken packages
+      shell: |
+        apt-get update -y && \
+        apt-get upgrade -y && \
+        apt autoremove -y && \
+        apt clean && \
+        apt install -f -y
+      tags: always
+
+  roles:
+    - role: base-system
+      tags: base
+    
+    - role: desktop-environment
+      tags: desktop
+    
+    # Skip XRDP for single-user
+    # - role: xrdp-server
+    
+    - role: active-directory
+      tags: ad
+      when: krb_realm is defined and krb_realm != ""
+    
+    - role: nfs-client
+      tags: nfs
+      when: nfs_server is defined and nfs_server != ""
+    
+    # Skip session manager for single-user
+    # - role: session-manager
+    
+    # Skip load detector for single-user
+    # - role: load-detector
+    
+    - role: docker-user-namespaced
+      tags: docker
+      when: enable_docker | default(false)
+    
+    - role: system-hooks
+      tags: hooks
+
+  tasks:
+    - name: Create single-user specific configurations
+      block:
+        - name: Disable automatic login timeout (single-user)
+          file:
+            path: /etc/MAX_SYS_IDLE_TIME
+            state: absent
+          tags: config
+
+        - name: Create single-user desktop initialization
+          copy:
+            dest: /etc/profile.d/single-user-desktop.sh
+            content: |
+              # Single-user desktop environment initialization
+              if [ "$USER" != "root" ] && [ -n "$DISPLAY" ]; then
+                  # Initialize desktop for single user
+                  /usr/local/bin/initialize-user-desktop.sh >/dev/null 2>&1 &
+              fi
+            owner: root
+            group: root
+            mode: '0644'
+          tags: config
+
+        - name: Configure automatic desktop startup
+          copy:
+            dest: /etc/systemd/system/single-user-desktop.service
+            content: |
+              [Unit]
+              Description=Single User Desktop Auto-start
+              After=graphical-session.target
+              
+              [Service]
+              Type=oneshot
+              ExecStart=/usr/local/bin/initialize-user-desktop.sh
+              User={{ ansible_user_id }}
+              Environment=DISPLAY=:0
+              RemainAfterExit=yes
+              
+              [Install]
+              WantedBy=graphical-session.target
+            owner: root
+            group: root
+            mode: '0644'
+          notify: reload systemd
+          tags: service
+
+      when: deployment_type is defined and deployment_type == "single-user"
+
+  handlers:
+    - name: reload systemd
+      systemd:
+        daemon_reload: yes
+
+  post_tasks:
+    - name: Display single-user deployment summary
+      debug:
+        msg: |
+          Single-user desktop environment deployment completed!
+          
+          Configuration:
+          - Desktop Environment: GNOME
+          - Docker Support: {{ 'Enabled' if enable_docker | default(false) else 'Disabled' }}
+          - Active Directory: {{ 'Enabled' if krb_realm is defined and krb_realm != '' else 'Disabled' }}
+          - NFS Support: {{ 'Enabled' if nfs_server is defined and nfs_server != '' else 'Disabled' }}
+          
+          This is a single-user environment - no XRDP or session management services.
+          Log in locally to use the desktop environment.
+      tags: always

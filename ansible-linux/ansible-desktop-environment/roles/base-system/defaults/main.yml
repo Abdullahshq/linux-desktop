@@ -1,0 +1,45 @@
+---
+# Base system role default variables
+
+# Base system packages to install
+base_packages:
+  - vim
+  - curl
+  - wget
+  - git
+  - htop
+  - tree
+  - unzip
+  - software-properties-common
+  - apt-transport-https
+  - ca-certificates
+  - gnupg
+  - lsb-release
+  - build-essential
+  - python3
+  - python3-pip
+  - openssh-server
+
+# Apporto directories to create
+apporto_directories:
+  - /etc/apporto
+  - /etc/apporto/services
+  - /etc/apporto/startup-hooks.d
+  - /etc/apporto/shutdown-hooks.d
+  - /var/log/apporto
+  - /opt/apporto
+
+# System configuration
+system_locale: "en_US.UTF-8"
+system_timezone: "Etc/UTC"
+
+# User configuration
+local_admin_username: "{{ ansible_user | default('root') }}"
+
+# Service configuration
+enable_ssh: true
+ssh_port: 22
+
+# Security settings
+disable_root_login: false
+allow_password_auth: true

@@ -1,0 +1,96 @@
+---
+# XRDP server configuration tasks
+- name: Install XRDP packages
+  apt:
+    name: "{{ xrdp_packages }}"
+    state: present
+    install_recommends: yes
+  tags: packages
+
+- name: Configure XRDP thinclient drives
+  lineinfile:
+    path: /etc/xrdp/sesman.ini
+    regexp: '^FuseMountName=.*'
+    line: "FuseMountName=thinclient_drives"
+    backup: yes
+  notify: restart xrdp
+  tags: config
+
+- name: Start and enable XRDP service
+  systemd:
+    name: xrdp
+    state: started
+    enabled: yes
+    daemon_reload: yes
+  tags: service
+
+- name: Configure XRDP session startup
+  copy:
+    dest: /etc/xrdp/startwm.sh
+    content: |
+      #!/bin/sh
+      
+      # Initialize user desktop environment
+      /usr/local/bin/initialize-user-desktop.sh
+      
+      # Start GNOME session (avoiding XFCE/LXDE)
+      if [ -r /etc/default/locale ]; then
+        . /etc/default/locale
+        export LANG LANGUAGE
+      fi
+      
+      # Set up environment
+      export XDG_SESSION_DESKTOP=ubuntu
+      export XDG_DATA_DIRS=/usr/share/ubuntu:/usr/local/share:/usr/share:/var/lib/snapd/desktop
+      export XDG_CONFIG_DIRS=/etc/xdg/xdg-ubuntu:/etc/xdg
+      
+      # Start Ubuntu/GNOME session
+      exec /etc/X11/Xsession ubuntu
+    owner: root
+    group: root
+    mode: '0755'
+    backup: yes
+  notify: restart xrdp
+  tags: config
+
+- name: Create admin shell script
+  copy:
+    dest: /usr/local/bin/admin-shell.sh
+    content: |
+      #!/bin/bash
+      
+      base_x11=${DISPLAY%.*}
+      hostname=$(hostname)
+      hostname=${hostname%%.*}
+      
+      xauth_cookie=$( xauth list "$hostname$base_x11" )
+      
+      if [[ -z $base_x11 || -z $xauth_cookie ]]; then
+          echo "*** Error: no X display or xauth cookie found."
+          exit 1
+      fi
+      
+      rm  -f /tmp/$USER-admin.sh
+      touch /tmp/$USER-admin.sh
+      chmod 700 /tmp/$USER-admin.sh
+      
+      #check if file was setup safely:
+      if ! find /tmp/$USER-admin.sh -name $USER-admin.sh -user $USER >/dev/null; then
+          echo "*** Error: something went wrong setting up $USER-admin.sh in /tmp"
+          exit 2
+      fi
+      
+      cat <<EOF >> /tmp/$USER-admin.sh
+      #!/bin/bash
+      
+      DISPLAY=$DISPLAY
+      export DISPLAY
+      
+      echo "add $xauth_cookie" | xauth 
+      EOF
+      
+      exec sudo -i
+    owner: root
+    group: root
+    mode: '0755'
+  tags: scripts

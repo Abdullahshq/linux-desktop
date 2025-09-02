@@ -1,0 +1,140 @@
+---
+# Session manager application tasks
+- name: Install session manager packages
+  apt:
+    name: "{{ session_manager_packages }}"
+    state: present
+  tags: packages
+
+- name: Install Python packages for session manager
+  pip:
+    name:
+      - python-socketio
+      - flask
+      - flask-socketio
+      - flask-jwt-extended
+      - flask-api
+    state: present
+  tags: packages
+
+- name: Create session manager application directory
+  file:
+    path: /var/lib/apporto/session-manager
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  tags: directories
+
+- name: Deploy session manager application
+  copy:
+    src: session_manager.py
+    dest: /var/lib/apporto/session-manager/session_manager.py
+    owner: root
+    group: root
+    mode: '0600'
+  notify: restart session manager
+  tags: application
+
+- name: Create session manager systemd service
+  template:
+    src: apporto-session-manager.service.j2
+    dest: /etc/systemd/system/apporto-session-manager.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify:
+    - reload systemd
+    - restart session manager
+  tags: service
+
+- name: Start and enable session manager service
+  systemd:
+    name: apporto-session-manager
+    state: started
+    enabled: yes
+    daemon_reload: yes
+  tags: service
+
+- name: Create session management scripts
+  copy:
+    dest: "/usr/local/sbin/{{ item.name }}"
+    content: "{{ item.content }}"
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - name: handle-idle-users.sh
+      content: |
+        #!/bin/bash
+        
+        echo "Starting IDLE Session checking: `date`"
+        echo "=========================================================================="
+        
+        declare -A userTracking
+        
+        # Check for idle users and handle logout
+        for user_session in $(who | awk '{print $1":"$2}'); do
+            user=$(echo $user_session | cut -d: -f1)
+            tty=$(echo $user_session | cut -d: -f2)
+            
+            if [[ "$user" != "root" ]]; then
+                # Check idle time and handle accordingly
+                idle_time=$(w -h $user | awk '{print $4}' | head -1)
+                echo "User $user on $tty idle for: $idle_time"
+                
+                # Add your idle handling logic here
+            fi
+        done
+        
+        echo "=========================================================================="
+        echo "Finished IDLE Session checking: `date`"
+    - name: logout-user.sh
+      content: |
+        #!/bin/bash
+        
+        set -e
+        trap '' SIGTERM
+        
+        if [ "$SESSION_MANAGER" == "gnome-session" ]; then
+            echo "Logging out of GNOME session now."
+            gnome-session-quit --force --no-prompt --logout
+        else
+            echo "Logging out of session now."
+            pkill -TERM -u $USER
+        fi
+    - name: idle-session-logout.sh
+      content: |
+        #!/bin/bash
+        
+        set -e
+        trap '' SIGTERM
+        
+        WARN_TITLE="Idle Session Warning"
+        WARN_MESSAGE="Your session is about to be logged out for being idle for too long. Click OK to extend your session."
+        WARN_IDLE_TIME=1500
+        MAX_IDLE_TIME=1800
+        
+        if command -v xprintidle >/dev/null 2>&1; then
+            cur_idle_time=$(xprintidle)
+            cur_idle_time=$(($cur_idle_time/1000))
+            echo "IDLE_TIME: $cur_idle_time secs"
+            
+            if [ $cur_idle_time -gt $WARN_IDLE_TIME ]; then
+                zenity --warning --title="$WARN_TITLE" --text="$WARN_MESSAGE" --timeout=60 || true
+            fi
+            
+            if [ $cur_idle_time -gt $MAX_IDLE_TIME ]; then
+                /usr/local/sbin/logout-user.sh
+            fi
+        fi
+  tags: scripts
+
+- name: Configure system idle time
+  copy:
+    dest: /etc/MAX_SYS_IDLE_TIME
+    content: "{{ system_idle_time | default(2100) }}"
+    owner: root
+    group: root
+    mode: '0644'
+  tags: config

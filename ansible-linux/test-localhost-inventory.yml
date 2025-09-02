@@ -1,0 +1,43 @@
+---
+# Test inventory for comprehensive deployment testing
+all:
+  children:
+    desktop_environments:
+      hosts:
+        test-target:
+          ansible_host: "{{ target_host | default('127.0.0.1') }}"
+          ansible_user: "{{ target_user | default('root') }}"
+          ansible_ssh_private_key_file: "{{ ssh_key | default('~/.ssh/id_rsa') }}"
+      vars:
+        # Deployment configuration (matches Salt system)
+        deployment_type: "multi-user"
+
+        # Feature flags
+        enable_docker: false
+        enable_active_directory: false
+        enable_nfs_client: false
+        enable_xrdp: true
+        enable_session_manager: true
+        enable_load_detector: true
+
+        # System configuration
+        system_locale: "en_US.UTF-8"
+        system_timezone: "Etc/UTC"
+
+        # Desktop configuration
+        desktop_environment: "gnome"
+        display_manager: "gdm3"
+
+        # XRDP configuration
+        xrdp_port: 3389
+        xrdp_listen_address: "0.0.0.0"
+
+        # Service ports
+        apporto:
+          linux_session_manager_port: 5000
+          load_detector_port: 3332
+
+        # User configuration
+        create_desktop_user: true
+        desktop_username: "desktop"
+        desktop_password: "desktop"

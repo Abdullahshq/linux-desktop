@@ -1,0 +1,27 @@
+---
+# NFS client defaults
+
+# NFS server configuration
+nfs_server: ""
+nfs_export_path: "/home"
+nfs_mount_point: "/home"
+
+# Mount options
+nfs_mount_options: "rw,hard,intr,rsize=8192,wsize=8192,timeo=14"
+
+# NFS packages
+nfs_packages:
+  - nfs-common
+  - autofs
+
+# Service configuration
+autofs_service_enabled: true
+autofs_service_state: "started"
+
+# Auto mount configuration
+enable_automount: true
+automount_timeout: 300
+
+# Security settings
+nfs_version: "4"
+enable_kerberos: false
