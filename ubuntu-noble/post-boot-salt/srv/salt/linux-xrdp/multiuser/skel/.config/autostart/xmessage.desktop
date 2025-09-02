@@ -1,0 +1,24 @@
+#[Desktop Entry]
+#Encoding=UTF-8
+#Version=0.9.4
+#Type=Application
+#Name=xmessage greeting
+#Comment=Inform about auto logout
+#Exec=xmessage "This is a timed session. Automatic logout will be performed in 5 minutes. You will get another warning 1 minute before logout."
+#OnlyShowIn=XFCE;
+#StartupNotify=false
+#Terminal=false
+#Hidden=false
+#
+[Desktop Entry]
+Encoding=UTF-8
+Version=0.9.4
+Type=Application
+Name=xmessage greeting
+Comment=Inform about auto logout
+Exec=/usr/local/bin/demo_warning_message.sh
+OnlyShowIn=XFCE;
+StartupNotify=false
+Terminal=false
+Hidden=false
+

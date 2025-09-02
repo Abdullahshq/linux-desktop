@@ -1,0 +1,10 @@
+[Desktop Entry]
+Encoding=UTF-8
+Version=0.9.4
+Type=Application
+Name=monitor nfs desktop updates
+Comment=Ensure Desktop is up-to-date when remote file changes happen on nfs Desktop
+Exec=/usr/local/bin/monitor-desktop-updates.pl
+StartupNotify=false
+Terminal=false
+Hidden=false

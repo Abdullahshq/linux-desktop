@@ -1,0 +1,2 @@
+# check to for idle users every minute
+* *     * * *     root   /usr/local/sbin/handle-idle-users.sh >> /var/log/handle-idle-users.log 2>&1

@@ -1,0 +1,2 @@
+# check to autoshutdown every 5 minutes
+*/5 *     * * *     root   /usr/local/etc/crons/autoshutdown-check.sh

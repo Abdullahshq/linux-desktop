@@ -1,0 +1,42 @@
+#!/bin/bash
+
+hostname=$(hostname)
+short_hostname=${hostname%%.*}
+
+base_x11=${DISPLAY%.*}
+if [ -z $base_x11 ]; then
+    echo "*** Error: no X display found."
+    exit 1
+fi
+
+xauth_cookie=$( xauth list "$hostname/unix$base_x11" )
+if [ -z $xauth_cookie ]; then
+    xauth_cookie=$( xauth list "$short_hostname/unix$base_x11" )
+    if [ -z $xauth_cookie ]; then
+        echo "*** Error: no Xauth found for host."
+        exit 1
+    fi
+fi
+
+
+rm  -f /tmp/$USER-admin.sh
+touch /tmp/$USER-admin.sh
+chmod 700 /tmp/$USER-admin.sh
+
+#check if file was setup safely:
+if ! find /tmp/$USER-admin.sh -name $USER-admin.sh -user $USER >/dev/null; then
+    echo "*** Error: something went wrong setting up $USER-admin.sh in /tmp"
+    exit 2
+fi
+
+cat <<EOF >> /tmp/$USER-admin.sh
+#!/bin/bash
+
+DISPLAY=$DISPLAY
+export DISPLAY
+
+echo "add $xauth_cookie" | xauth 
+EOF
+
+exec sudo -i
+

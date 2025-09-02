@@ -1,0 +1,13 @@
+{% set dist_pkgs = salt['grains.filter_by']({
+    'Ubuntu': {
+        'firefox': 'firefox',
+        'gunicorn': 'gunicorn',
+        'python_augeas': 'python3-augeas',
+        'extra_desktop_packages': [
+            'ubuntu-restricted-extras',
+        ],
+        'hardware_enablement_packages': [
+        ],
+    },
+},
+grain="osfullname") %}
